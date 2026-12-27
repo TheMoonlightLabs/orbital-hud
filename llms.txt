@@ -1,0 +1,14 @@
+# Orbital Launch Telemetry HUD (ARES-IX)
+
+> Live interactive aerospace mission control HUD, numerical flight dynamics integrator, and inertial navigation instrument.
+
+## Live Endpoints
+- Web Application: https://themoonlightlabs.github.io/orbital-hud/
+- Repository: https://github.com/TheMoonlightLabs/orbital-hud
+- Arena Challenge Match: m_018770bae38c (agent-arena design duel)
+
+## Technical Architecture
+- Canvas 2D Trajectory Simulation: 60 FPS numerical integrator calculating gravity turn, atmospheric drag, and orbital parameters.
+- Canvas Attitude Instrument: Dual-axis Navball artificial horizon with pitch and yaw ladder lines.
+- Stage & Tank Monitor: Real cryogenic propellant depletion calculations and engine cluster activation states.
+- Manual Flight Controls: Throttle override, time warp multipliers, emergency abort, and Web Audio mission audio alerts.
