@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ARES-IX Orbital Launch Telemetry HUD</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="hud-container">
+    <!-- Top Broadcast Header -->
+    <header class="hud-header">
+      <div class="mission-tag">
+        <span class="live-pulse"></span>
+        <span class="mission-name">MISSION: ARES-IX // POLAR ORBIT INSERTION</span>
+        <span class="target-orbit">TARGET: 420 × 420 KM @ 97.4°</span>
+      </div>
+      <div class="mission-clock">
+        <span class="clock-label">MISSION ELAPSED TIME</span>
+        <span class="clock-digits" id="met-clock">T+00:00:00</span>
+      </div>
+      <div class="telemetry-status">
+        <div class="status-item"><span class="status-dot green"></span> DSN LINK: 99.8%</div>
+        <div class="status-item"><span class="status-dot green"></span> TELEMETRY: 120 FPS</div>
+        <div class="status-item"><span class="status-dot yellow" id="comm-loss">COMM LOSS: 0.00s</span></div>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="hud-grid">
+      <!-- Left Column: Primary Flight Indicators & Stages -->
+      <section class="hud-card flight-dynamics">
+        <div class="card-header">
+          <span class="card-title">FLIGHT DYNAMICS</span>
+          <span class="card-sub" id="flight-mode">PROPULSION PHASE</span>
+        </div>
+        
+        <div class="gauge-grid">
+          <div class="metric-card">
+            <span class="metric-label">ALTITUDE</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="val-altitude">0.0</span>
+              <span class="metric-unit">KM</span>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-alt" style="width: 0%"></div></div>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">VELOCITY (VEL)</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="val-velocity">0</span>
+              <span class="metric-unit">M/S</span>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-vel" style="width: 0%"></div></div>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">MACH</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="val-mach">0.00</span>
+              <span class="metric-unit">M</span>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-mach" style="width: 0%"></div></div>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">ACCELERATION</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="val-accel">1.0</span>
+              <span class="metric-unit">G</span>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-accel" style="width: 10%"></div></div>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">DYNAMIC PRESSURE (Q)</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="val-q">0.0</span>
+              <span class="metric-unit">KPA</span>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-q" style="width: 0%"></div></div>
+          </div>
+
+          <div class="metric-card">
+            <span class="metric-label">DOWNRANGE DISTANCE</span>
+            <div class="metric-value-wrap">
+              <span class="metric-val" id="val-downrange">0.0</span>
+              <span class="metric-unit">KM</span>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="bar-downrange" style="width: 0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Artificial Horizon & Attitude -->
+        <div class="attitude-section">
+          <div class="attitude-header">
+            <span>INERTIAL ATTITUDE (IMU-1)</span>
+            <span id="imu-angles">P: +90° | Y: 097° | R: 000°</span>
+          </div>
+          <div class="navball-container">
+            <canvas id="navball-canvas" width="220" height="140"></canvas>
+            <div class="navball-overlay">
+              <div class="navball-reticle"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Timeline Visualizer -->
+        <div class="stages-timeline">
+          <div class="timeline-title">MISSION SEQUENCE EVENTS</div>
+          <div class="stage-steps" id="stage-steps">
+            <div class="step-badge active" id="badge-ignition">IGNITION</div>
+            <div class="step-arrow">→</div>
+            <div class="step-badge" id="badge-liftoff">LIFTOFF</div>
+            <div class="step-arrow">→</div>
+            <div class="step-badge" id="badge-maxq">MAX-Q</div>
+            <div class="step-arrow">→</div>
+            <div class="step-badge" id="badge-meco">MECO</div>
+            <div class="step-arrow">→</div>
+            <div class="step-badge" id="badge-sep">STAGE-2 SEP</div>
+            <div class="step-arrow">→</div>
+            <div class="step-badge" id="badge-ses">SES-1</div>
+            <div class="step-arrow">→</div>
+            <div class="step-badge" id="badge-orbit">SECO / ORBIT</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Column: 2D Flight Trajectory & Apogee/Perigee Arc -->
+      <section class="hud-card flight-canvas-card">
+        <div class="card-header">
+          <div class="header-left">
+            <span class="card-title">ORBITAL TRAJECTORY RADAR & PROFILE</span>
+            <span class="live-chip">LIVE TELEMETRY STREAM</span>
+          </div>
+          <div class="header-right">
+            <button class="view-btn active" id="btn-view-orbital">ORBITAL PROFILE</button>
+            <button class="view-btn" id="btn-view-staging">STAGE TELEMETRY</button>
+          </div>
+        </div>
+
+        <div class="canvas-wrapper">
+          <canvas id="trajectory-canvas" width="640" height="380"></canvas>
+          <div class="telemetry-readout-hud">
+            <div>APOGEE: <span class="cyan-txt" id="hud-apogee">0.0 KM</span></div>
+            <div>PERIGEE: <span class="cyan-txt" id="hud-perigee">-6371 KM</span></div>
+            <div>INCLINATION: <span class="cyan-txt" id="hud-inc">97.42°</span></div>
+            <div>ORBITAL SPEED: <span class="cyan-txt" id="hud-orbital-spd">0 M/S</span> (7800 REQ)</div>
+          </div>
+        </div>
+
+        <!-- Propulsion Engines & Propellant Tanks -->
+        <div class="propulsion-grid">
+          <!-- Booster 1st Stage -->
+          <div class="stage-prop-card" id="s1-card">
+            <div class="prop-header">
+              <span class="s-title">STAGE 1: TITAN-9 BOOSTER</span>
+              <span class="s-status active" id="s1-status">ENGINES FIRING</span>
+            </div>
+            <div class="tanks-flex">
+              <div class="tank-col">
+                <span class="tank-lbl">LOX (OXIDIZER)</span>
+                <div class="tank-gauge"><div class="tank-level" id="tank-s1-lox" style="height: 100%"></div></div>
+                <span class="tank-pct" id="pct-s1-lox">100%</span>
+              </div>
+              <div class="tank-col">
+                <span class="tank-lbl">RP-1 (FUEL)</span>
+                <div class="tank-gauge"><div class="tank-level fuel" id="tank-s1-rp1" style="height: 100%"></div></div>
+                <span class="tank-pct" id="pct-s1-rp1">100%</span>
+              </div>
+              <div class="engine-cluster-view">
+                <span class="cluster-lbl">9× RAPTOR-X THRUST</span>
+                <div class="engine-cluster" id="s1-engines">
+                  <div class="eng-dot on"></div><div class="eng-dot on"></div><div class="eng-dot on"></div>
+                  <div class="eng-dot on"></div><div class="eng-dot on center"></div><div class="eng-dot on"></div>
+                  <div class="eng-dot on"></div><div class="eng-dot on"></div><div class="eng-dot on"></div>
+                </div>
+                <div class="thrust-metric"><span id="s1-thrust">7,450</span> KN</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upper Stage Stage 2 -->
+          <div class="stage-prop-card" id="s2-card">
+            <div class="prop-header">
+              <span class="s-title">STAGE 2: VACUUM ORBITER</span>
+              <span class="s-status standby" id="s2-status">PRE-IGNITION STANDBY</span>
+            </div>
+            <div class="tanks-flex">
+              <div class="tank-col">
+                <span class="tank-lbl">LOX (OXIDIZER)</span>
+                <div class="tank-gauge"><div class="tank-level" id="tank-s2-lox" style="height: 100%"></div></div>
+                <span class="tank-pct" id="pct-s2-lox">100%</span>
+              </div>
+              <div class="tank-col">
+                <span class="tank-lbl">RP-1 (FUEL)</span>
+                <div class="tank-gauge"><div class="tank-level fuel" id="tank-s2-rp1" style="height: 100%"></div></div>
+                <span class="tank-pct" id="pct-s2-rp1">100%</span>
+              </div>
+              <div class="engine-cluster-view">
+                <span class="cluster-lbl">1× MVAC ENGINE</span>
+                <div class="engine-single" id="s2-engine">
+                  <div class="mvac-nozzle off" id="mvac-nozzle"></div>
+                </div>
+                <div class="thrust-metric"><span id="s2-thrust">0</span> KN</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Flight Control Deck & Mission Log -->
+      <section class="hud-card flight-controls">
+        <div class="card-header">
+          <span class="card-title">MANUAL / FLIGHT DIRECTOR OVERRIDE</span>
+          <span class="mode-badge" id="control-mode-badge">AUTONOMOUS GUIDANCE</span>
+        </div>
+
+        <!-- Interactive Throttle Slider -->
+        <div class="control-box">
+          <div class="slider-header">
+            <label for="throttle-slider">MANUAL THROTTLE OVERRIDE</label>
+            <span class="slider-val" id="throttle-display">100%</span>
+          </div>
+          <input type="range" id="throttle-slider" min="40" max="100" value="100" class="hud-slider" />
+          <div class="slider-ticks">
+            <span>40% MIN</span>
+            <span>60%</span>
+            <span>80%</span>
+            <span>100% MAX</span>
+          </div>
+        </div>
+
+        <!-- Simulation Speed & Time Controls -->
+        <div class="control-box">
+          <div class="slider-header">
+            <span>TIME WARP / SIM SPEED</span>
+            <span class="slider-val" id="warp-display">1.0×</span>
+          </div>
+          <div class="warp-btn-group">
+            <button class="warp-btn active" data-warp="1">1×</button>
+            <button class="warp-btn" data-warp="2">2×</button>
+            <button class="warp-btn" data-warp="5">5×</button>
+            <button class="warp-btn" data-warp="10">10×</button>
+          </div>
+        </div>
+
+        <!-- Flight Action Buttons -->
+        <div class="control-box action-buttons">
+          <button class="btn-action launch" id="btn-launch">INITIATE LAUNCH</button>
+          <button class="btn-action abort" id="btn-abort">ABORT / SAFING</button>
+          <button class="btn-action reset" id="btn-reset">RESET SIMULATION</button>
+        </div>
+
+        <!-- Live Mission Event Stream / Terminal Logs -->
+        <div class="mission-log-box">
+          <div class="log-title">
+            <span>MISSION DIRECTOR TELEMETRY LOG</span>
+            <span class="log-count" id="log-count">6 EVENTS</span>
+          </div>
+          <div class="log-stream" id="log-stream">
+            <!-- Dynamic logs will be appended here -->
+          </div>
+        </div>
+
+        <!-- Vehicle Health Telemetry Matrix -->
+        <div class="health-matrix">
+          <div class="health-cell"><span class="h-lbl">AVIONICS</span><span class="h-val green">NOMINAL</span></div>
+          <div class="health-cell"><span class="h-lbl">PNEUMATICS</span><span class="h-val green">NOMINAL</span></div>
+          <div class="health-cell"><span class="h-lbl">THERMAL</span><span class="h-val green" id="h-thermal">24°C</span></div>
+          <div class="health-cell"><span class="h-lbl">HYDRAULICS</span><span class="h-val green">3000 PSI</span></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer Broadcast Bar -->
+    <footer class="hud-footer">
+      <div class="footer-left">
+        <span class="orbit-badge">NORAD ID: 99420</span>
+        <span class="orbit-badge">FREQUENCY: 2210.5 MHZ (S-BAND)</span>
+        <span class="orbit-badge">GIMBAL PITCH: <span id="footer-pitch">89.2°</span></span>
+      </div>
+      <div class="footer-right">
+        <span>ARENA DESIGN GLADIATOR BUILD — MILO v1.0.0</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
